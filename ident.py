@@ -3,12 +3,7 @@ import mediapipe as mp
 import urllib.request
 import os
 
-# הורדת קובץ המודל הנדרש לגרסה החדשה (אם אינו קיים כבר בתיקיה)
 model_path = 'hand_landmarker.task'
-if not os.path.exists(model_path):
-    print("מוריד את קובץ המודל לזיהוי ידיים...")
-    url = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
-    urllib.request.urlretrieve(url, model_path)
 
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
@@ -46,27 +41,37 @@ while cap.isOpened():
         for hand_landmarks in detection_result.hand_landmarks:
             h, w, _ = frame.shape
             
-            # ציור הנקודות על המסך
+            # ציור הנקודות על המסך 
             for lm in hand_landmarks:
                 cx, cy = int(lm.x * w), int(lm.y * h)
                 cv2.circle(frame, (cx, cy), 4, (0, 255, 0), -1)
-
-            # בדיקה: האם קצה האצבע המורה (נקודה 8) גבוה מהבסיס (נקודה 5)
-            index_tip_y = hand_landmarks[8].y
-            index_base_y = hand_landmarks[5].y
-
-            if index_tip_y < index_base_y:
-                feedback_text = "CORRECT (Yes)"
+            hl = hand_landmarks
+            
+            # ש
+            if hl[8].y < hl[5].y and hl[12].y < hl[9].y and hl[16].y < hl[13].y and hl[20].y > hl[17].y and hl[4].x < hl[0].x:
+                feedback_text = "CORRECT (the letter 'ש')"
+                color = (0, 255, 0) # ירוק
+            # ל
+            elif hl[8].y < hl[5].y and hl[12].y > hl[9].y and hl[16].y > hl[13].y and hl[20].y > hl[17].y and hl[4].x > hl[0].x:
+                feedback_text = "CORRECT (the letter 'ל')"
+                color = (0, 255, 0) # ירוק
+            # ו
+            elif hl[8].y < hl[5].y and hl[12].y > hl[9].y and hl[16].y > hl[13].y and hl[20].y > hl[17].y and hl[4].x < hl[1].x:
+                feedback_text = "CORRECT (the letter 'ו')"
+                color = (0, 255, 0) # ירוק
+            # מ
+            elif hl[8].y > hl[5].y and hl[12].y > hl[9].y and hl[16].y > hl[13].y and hl[20].y > hl[17].y and hl[4].y < hl[8].y and hl[4].z > hl[12].z:
+                feedback_text = "CORRECT (the letter 'מ')"
                 color = (0, 255, 0) # ירוק
             else:
                 feedback_text = "INCORRECT (No)"
-                color = (0, 0, 255)
+                color = (0, 0, 255) # אדום
 
     # הצגת המשוב על המסך
     cv2.putText(frame, feedback_text, (50, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, color, 2, cv2.LINE_AA)
     cv2.imshow('ISL POC - Gesture Check', frame)
 
-    # לחיצה על מקש 'q' לסגירה
+    # לחיצה על מקש ''x לסגירה
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 
